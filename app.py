@@ -1254,7 +1254,7 @@ def halaman_sambutan():
         border-radius: 20px;
         background: linear-gradient(90deg, #E2B84F, #F8E7B5);
         transform-origin: left;
-        animation: swIsi 3.3s cubic-bezier(.4,.1,.3,1) both;
+        animation: swIsi 5.8s cubic-bezier(.4,.1,.3,1) both;
     }
 
     @keyframes swIsi {
@@ -1291,7 +1291,7 @@ def halaman_sambutan():
 
     st.markdown(css + konten, unsafe_allow_html=True)
 
-    time.sleep(3.5)
+    time.sleep(6)
 
     st.rerun()
 
@@ -1300,6 +1300,18 @@ if not st.session_state.get("logged_in", False):
 
     halaman_login()
     st.stop()
+# Pastikan semua data sesi sudah ada
+DEFAULTS = {
+    "raw_data": None,
+    "source_name": None,
+    "result": None,
+    "analysis_error": None
+}
+
+for k, v in DEFAULTS.items():
+
+    if k not in st.session_state:
+        st.session_state[k] = v
 
 # ============================================================
 # 4. UTILITAS PEMBACA EXCEL
