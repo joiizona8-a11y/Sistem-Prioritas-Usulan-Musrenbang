@@ -885,6 +885,33 @@ ul[role="listbox"] li:hover {
     border-radius: 9px !important;
 }
 
+/* KOTAK IKON FILE (YANG MASIH HITAM) */
+
+[data-testid="stFileChip"],
+[data-testid="stFileChipIcon"],
+[data-testid="stFileUploaderFileIcon"],
+[data-testid="stFileUploaderFile"] [data-testid*="Icon"],
+[data-testid="stFileUploaderFile"] div:has(> svg),
+[data-testid="stFileUploaderFile"] div:has(> span > svg) {
+    background-color: #F5D98B !important;
+    background-image: none !important;
+    border: 1px solid #D9AE4D !important;
+    border-radius: 9px !important;
+}
+
+[data-testid="stFileChip"] svg,
+[data-testid="stFileChipIcon"] svg,
+[data-testid="stFileUploaderFileIcon"] svg,
+[data-testid="stFileUploaderFile"] div:has(> svg) svg {
+    color: #68172D !important;
+    fill: #68172D !important;
+}
+
+[data-testid="stFileChipName"],
+[data-testid="stFileUploaderFileName"] {
+    color: #68172D !important;
+    font-weight: 700 !important;
+}
 </style>
 """, unsafe_allow_html=True)
 
