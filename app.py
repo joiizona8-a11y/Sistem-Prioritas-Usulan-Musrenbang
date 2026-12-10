@@ -852,9 +852,42 @@ ul[role="listbox"] li:hover {
     background-color: #D9AE4D !important;
     color: #68172D !important;
 }
+/* GANTI LATAR HITAM BARIS FILE UPLOAD */
+
+[data-testid="stFileUploaderFile"] {
+    background-color: #FFF6DC !important;
+    border: 1px solid #D9AE4D !important;
+    border-radius: 12px !important;
+    padding: 6px 10px !important;
+}
+
+[data-testid="stFileUploaderFile"] *,
+[data-testid="stFileUploaderFileName"],
+[data-testid="stFileUploaderFile"] small,
+[data-testid="stFileUploaderFile"] span,
+[data-testid="stFileUploaderFile"] p {
+    color: #68172D !important;
+}
+
+[data-testid="stFileUploaderFile"] button {
+    background-color: #D9AE4D !important;
+    border: 1px solid #C49A38 !important;
+}
+
+[data-testid="stFileUploaderFile"] button svg {
+    color: #68172D !important;
+    fill: #68172D !important;
+}
+
+[data-testid="stFileUploaderFile"] > div:first-child {
+    background-color: #F5D98B !important;
+    border: 1px solid #D9AE4D !important;
+    border-radius: 9px !important;
+}
 
 </style>
 """, unsafe_allow_html=True)
+
 
 
 # ============================================================
