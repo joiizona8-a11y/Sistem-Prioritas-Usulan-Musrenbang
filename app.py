@@ -912,6 +912,33 @@ ul[role="listbox"] li:hover {
     color: #68172D !important;
     font-weight: 700 !important;
 }
+
+/* KOTAK PESAN (ALERT) SELALU TERANG */
+
+div[data-testid="stAlert"],
+div[data-testid="stAlert"] > div,
+div[data-testid="stAlertContainer"],
+div[data-testid="stAlertContainer"] > div {
+    background-color: #FFF8E6 !important;
+    background-image: none !important;
+    color: #282329 !important;
+}
+
+div[data-testid="stAlert"] {
+    border: 1px solid #EAE3E6 !important;
+    border-left: 4px solid #C99A3A !important;
+    border-radius: 12px !important;
+}
+
+div[data-testid="stAlert"] *,
+div[data-testid="stAlertContainer"] * {
+    color: #282329 !important;
+}
+
+div[data-testid="stAlert"] svg {
+    fill: #681B32 !important;
+    color: #681B32 !important;
+}
 </style>
 """, unsafe_allow_html=True)
 
