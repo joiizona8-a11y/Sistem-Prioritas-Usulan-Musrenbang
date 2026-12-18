@@ -1062,18 +1062,30 @@ def buat_laporan_pdf(laporan_excel, tahun, ukuran_kertas="A3", orientasi="Landsc
     font_normal = "Times-Roman"
     font_bold = "Times-Bold"
 
+    # Kop surat: tiga baris nama instansi dibuat lebih besar dan tegas,
+    # sedangkan alamat kantor dibuat lebih kecil agar hierarki informasi jelas.
+    ukuran_kop = 17 if ukuran_kertas == "A3" else 15
     style_kop = ParagraphStyle(
         "KopSuratPDF",
         fontName=font_bold,
-        # Ukuran dibuat formal dan tidak terlalu besar.
-        fontSize=14 if ukuran_kertas == "A3" else 12,
-        leading=18 if ukuran_kertas == "A3" else 15,
+        fontSize=ukuran_kop,
+        leading=ukuran_kop + 4,
         alignment=TA_CENTER,
         textColor=colors.black,
         spaceBefore=0,
         spaceAfter=0,
         allowWidows=0,
         allowOrphans=0,
+    )
+    style_alamat_kop = ParagraphStyle(
+        "AlamatKopPDF",
+        fontName=font_normal,
+        fontSize=10 if ukuran_kertas == "A3" else 9,
+        leading=12 if ukuran_kertas == "A3" else 11,
+        alignment=TA_CENTER,
+        textColor=colors.black,
+        spaceBefore=2,
+        spaceAfter=0,
     )
     style_judul = ParagraphStyle(
         "JudulLaporanPDF",
@@ -1106,12 +1118,34 @@ def buat_laporan_pdf(laporan_excel, tahun, ukuran_kertas="A3", orientasi="Landsc
     # ------------------------- KOP SURAT -------------------------
     # Tiga kolom membuat logo di kiri dan tulisan kop tepat di tengah
     # keseluruhan halaman, sehingga tidak tampak berat sebelah/kosong.
-    teks_kop = Paragraph(
-        "PEMERINTAH KOTA BUKITTINGGI<br/>"
-        "BADAN PERENCANAAN PEMBANGUNAN,<br/>"
-        "PENELITIAN DAN PENGEMBANGAN DAERAH",
-        style_kop,
+    teks_kop = [
+        Paragraph(
+            "PEMERINTAH KOTA BUKITTINGGI<br/>"
+            "BADAN PERENCANAAN PEMBANGUNAN<br/>"
+            "PENELITIAN DAN PENGEMBANGAN",
+            style_kop,
+        ),
+        Paragraph(
+            "Jln. Jend. Sudiman No.27 - 29 Bukittinggi "
+            "Telp. (0752) 22383 Fax. 22383",
+            style_alamat_kop,
+        ),
+    ]
+    isi_kop = Table(
+        [[teks_kop[0]], [teks_kop[1]]],
+        colWidths=[doc.width - (2 * (38 * mm if ukuran_kertas == "A3" else 32 * mm))],
+        hAlign="CENTER",
     )
+    isi_kop.setStyle(TableStyle([
+        ("ALIGN", (0, 0), (-1, -1), "CENTER"),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 0),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+        ("TOPPADDING", (0, 0), (-1, 0), 0),
+        ("BOTTOMPADDING", (0, 0), (-1, 0), 0),
+        ("TOPPADDING", (0, 1), (-1, 1), 1.2 * mm),
+        ("BOTTOMPADDING", (0, 1), (-1, 1), 0),
+    ]))
 
     ukuran_logo = 35 * mm if ukuran_kertas == "A3" else 30 * mm
     kolom_samping = 38 * mm if ukuran_kertas == "A3" else 32 * mm
@@ -1131,7 +1165,7 @@ def buat_laporan_pdf(laporan_excel, tahun, ukuran_kertas="A3", orientasi="Landsc
 
         lebar_teks = doc.width - (2 * kolom_samping)
         kop = Table(
-            [[logo, teks_kop, ""]],
+            [[logo, isi_kop, ""]],
             colWidths=[kolom_samping, lebar_teks, kolom_samping],
             hAlign="LEFT",
         )
@@ -1146,7 +1180,7 @@ def buat_laporan_pdf(laporan_excel, tahun, ukuran_kertas="A3", orientasi="Landsc
         ]))
         story.append(kop)
     else:
-        story.append(teks_kop)
+        story.append(isi_kop)
 
     # Garis kop ganda yang lebih rapi dan tegas.
     story.append(Spacer(1, 3 * mm))
@@ -1286,7 +1320,10 @@ def buat_laporan_pdf(laporan_excel, tahun, ukuran_kertas="A3", orientasi="Landsc
     )
     ttd = Paragraph(
         "Bukittinggi, ................................ 2026<br/><br/>"
-        "Mengetahui,<br/>Kepala Bappelitbangda<br/><br/><br/><br/><br/>"
+        "Mengetahui,<br/>"
+        "<b>KEPALA BADAN PERENCANAAN PEMBANGUNAN<br/>"
+        "PENELITIAN DAN PENGEMBANGAN DAERAH<br/>"
+        "KOTA BUKITTINGGI</b><br/><br/><br/><br/>"
         "<b>........................................</b><br/>"
         "NIP. ....................................",
         style_ttd,
