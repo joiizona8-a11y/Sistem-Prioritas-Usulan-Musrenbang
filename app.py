@@ -1064,12 +1064,12 @@ def buat_laporan_pdf(laporan_excel, tahun, ukuran_kertas="A3", orientasi="Landsc
 
     # Kop surat: tiga baris nama instansi dibuat lebih besar dan tegas,
     # sedangkan alamat kantor dibuat lebih kecil agar hierarki informasi jelas.
-    ukuran_kop = 17 if ukuran_kertas == "A3" else 15
+    ukuran_kop = 21 if ukuran_kertas == "A3" else 18
     style_kop = ParagraphStyle(
         "KopSuratPDF",
         fontName=font_bold,
         fontSize=ukuran_kop,
-        leading=ukuran_kop + 4,
+        leading=ukuran_kop + 5,
         alignment=TA_CENTER,
         textColor=colors.black,
         spaceBefore=0,
@@ -1122,12 +1122,12 @@ def buat_laporan_pdf(laporan_excel, tahun, ukuran_kertas="A3", orientasi="Landsc
         Paragraph(
             "PEMERINTAH KOTA BUKITTINGGI<br/>"
             "BADAN PERENCANAAN PEMBANGUNAN<br/>"
-            "PENELITIAN DAN PENGEMBANGAN",
+            "PENELITIAN DAN PENGEMBANGAN DAERAH",
             style_kop,
         ),
         Paragraph(
-            "Jln. Jend. Sudiman No.27 - 29 Bukittinggi "
-            "Telp. (0752) 22383 Fax. 22383",
+            "Jln. Jend. Sudiman No.27 - 29 Bukittinggi  |  "
+            "Telp. (0752) 22383  |  Fax. 22383",
             style_alamat_kop,
         ),
     ]
@@ -1320,7 +1320,6 @@ def buat_laporan_pdf(laporan_excel, tahun, ukuran_kertas="A3", orientasi="Landsc
     )
     ttd = Paragraph(
         "Bukittinggi, ................................ 2026<br/><br/>"
-        "Mengetahui,<br/>"
         "<b>KEPALA BADAN PERENCANAAN PEMBANGUNAN<br/>"
         "PENELITIAN DAN PENGEMBANGAN DAERAH<br/>"
         "KOTA BUKITTINGGI</b><br/><br/><br/><br/>"
