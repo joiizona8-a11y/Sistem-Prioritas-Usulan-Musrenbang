@@ -1048,11 +1048,11 @@ def buat_laporan_pdf(laporan_excel, tahun, ukuran_kertas="A3", orientasi="Landsc
     doc = SimpleDocTemplate(
         buffer,
         pagesize=ukuran_final,
-        # Margin surat dibuat sama pada semua sisi: 3 cm.
-        rightMargin=30 * mm,
-        leftMargin=30 * mm,
-        topMargin=30 * mm,
-        bottomMargin=30 * mm,
+        # Margin 1,5 cm agar area cetak lebih luas dan hemat halaman.
+        rightMargin=15 * mm,
+        leftMargin=15 * mm,
+        topMargin=15 * mm,
+        bottomMargin=15 * mm,
         title="Laporan Hasil Pengelompokan dan Prioritas Usulan Musrenbang",
         author="Bappelitbangda Kota Bukittinggi",
     )
@@ -1213,9 +1213,6 @@ def buat_laporan_pdf(laporan_excel, tahun, ukuran_kertas="A3", orientasi="Landsc
         if df.empty:
             continue
 
-        if sheet_berisi > 0:
-            story.append(PageBreak())
-
         # Hilangkan subjudul "LAPORAN PRIORITAS" yang tidak diperlukan.
         if str(nama_sheet).strip().lower() not in {
             "laporan prioritas", "laporan_prioritas"
@@ -1309,8 +1306,9 @@ def buat_laporan_pdf(laporan_excel, tahun, ukuran_kertas="A3", orientasi="Landsc
         story.append(tabel)
         sheet_berisi += 1
 
-    # ------------------------- HALAMAN TANDA TANGAN -------------------------
-    story.append(PageBreak())
+    # ------------------------- TANDA TANGAN -------------------------
+    # Tanda tangan mengikuti isi laporan; halaman baru hanya dibuat
+    # otomatis jika ruang pada halaman saat ini tidak mencukupi.
     style_ttd = ParagraphStyle(
         "TandaTanganPDF",
         fontName=font_normal,
