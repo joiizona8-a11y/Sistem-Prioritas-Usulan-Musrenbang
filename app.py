@@ -21,7 +21,7 @@ import core
 from PIL import Image as PILImage
 
 from reportlab.lib import colors
-from reportlab.lib.pagesizes import A3, landscape
+from reportlab.lib.pagesizes import A3, A4, landscape, portrait
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.enums import TA_CENTER, TA_LEFT
 from reportlab.lib.units import mm
@@ -1025,248 +1025,262 @@ def gaya(fig):
 # FUNGSI PEMBUAT LAPORAN PDF
 # ============================================================
 
-def buat_laporan_pdf(laporan_excel, tahun, sumber_data):
+def buat_laporan_pdf(laporan_excel, tahun, ukuran_kertas="A3", orientasi="Landscape"):
+    """Membuat PDF laporan Musrenbang dengan ukuran dan orientasi pilihan pengguna."""
+
+    # Ukuran F4/Folio yang umum digunakan: 21,5 x 33 cm.
+    ukuran_halaman = {
+        "A4": A4,
+        "A3": A3,
+        "F4": (215 * mm, 330 * mm),
+    }
+
+    if ukuran_kertas not in ukuran_halaman:
+        raise ValueError("Ukuran kertas tidak dikenal.")
+
+    ukuran_dasar = ukuran_halaman[ukuran_kertas]
+    if orientasi == "Landscape":
+        ukuran_final = landscape(ukuran_dasar)
+    else:
+        ukuran_final = portrait(ukuran_dasar)
 
     buffer = io.BytesIO()
-    halaman = landscape(A3)
-
     doc = SimpleDocTemplate(
         buffer,
-        pagesize=halaman,
-        rightMargin=12 * mm,
-        leftMargin=12 * mm,
-        topMargin=12 * mm,
-        bottomMargin=18 * mm
+        pagesize=ukuran_final,
+        rightMargin=8 * mm,
+        leftMargin=8 * mm,
+        topMargin=9 * mm,
+        bottomMargin=9 * mm,
+        title="Laporan Hasil Pengelompokan dan Prioritas Usulan Musrenbang",
+        author="Bappelitbangda Kota Bukittinggi",
     )
 
-    styles = getSampleStyleSheet()
+    # Times-Roman adalah font serif bawaan ReportLab yang kompatibel.
+    # Untuk Times New Roman asli, file TTF perlu disediakan dan diregistrasikan.
+    font_normal = "Times-Roman"
+    font_bold = "Times-Bold"
+
+    style_kop = ParagraphStyle(
+        "KopSuratPDF",
+        fontName=font_bold,
+        fontSize=15 if ukuran_kertas == "A3" else 12,
+        leading=18 if ukuran_kertas == "A3" else 14,
+        alignment=TA_CENTER,
+        textColor=colors.black,
+    )
+    style_judul = ParagraphStyle(
+        "JudulLaporanPDF",
+        fontName=font_bold,
+        fontSize=14 if ukuran_kertas == "A3" else 11,
+        leading=18,
+        alignment=TA_CENTER,
+        textColor=colors.HexColor("#681B32"),
+        spaceAfter=3 * mm,
+    )
+    style_tahun = ParagraphStyle(
+        "TahunLaporanPDF",
+        fontName=font_normal,
+        fontSize=10,
+        leading=13,
+        alignment=TA_CENTER,
+        textColor=colors.black,
+    )
+    style_sheet = ParagraphStyle(
+        "NamaSheetPDF",
+        fontName=font_bold,
+        fontSize=11,
+        leading=14,
+        alignment=TA_LEFT,
+        spaceAfter=3 * mm,
+    )
+
     story = []
 
-    judul = ParagraphStyle(
-        "JudulPDF",
-        parent=styles["Title"],
-        fontSize=14,
-        alignment=TA_CENTER,
-        textColor=colors.HexColor("#681B32")
+    # ------------------------- KOP SURAT -------------------------
+    teks_kop = Paragraph(
+        "PEMERINTAH KOTA BUKITTINGGI<br/>"
+        "BADAN PERENCANAAN PEMBANGUNAN,<br/>"
+        "PENELITIAN DAN PENGEMBANGAN DAERAH",
+        style_kop,
     )
 
-    isi = ParagraphStyle(
-        "IsiPDF",
-        parent=styles["Normal"],
-        fontSize=6,
-        leading=7
-    )
-
-    kepala = ParagraphStyle(
-        "KepalaPDF",
-        parent=isi,
-        fontName="Helvetica-Bold",
-        textColor=colors.white,
-        alignment=TA_CENTER
-    )
-
-    # LOGO DAN KOP SURAT
-    if LOGO is not None:
-
+    if LOGO is not None and LOGO.exists():
         logo_buffer = io.BytesIO()
-
         with PILImage.open(LOGO) as gambar:
-            gambar.convert("RGB").save(
-                logo_buffer,
-                format="PNG"
-            )
-
+            gambar.convert("RGBA").save(logo_buffer, format="PNG")
         logo_buffer.seek(0)
 
+        batas_logo = 34 * mm if ukuran_kertas == "A3" else 25 * mm
         logo = RLImage(
             logo_buffer,
-            width=24 * mm,
-            height=30 * mm,
-            kind="proportional"
+            width=batas_logo,
+            height=batas_logo,
+            kind="proportional",
         )
-
-        kop = Paragraph(
-            """
-            <b>PEMERINTAH KOTA BUKITTINGGI</b><br/>
-            <b>BADAN PERENCANAAN PEMBANGUNAN,</b><br/>
-            <b>PENELITIAN DAN PENGEMBANGAN DAERAH</b>
-            """,
-            ParagraphStyle(
-                "KopPDF",
-                fontSize=11,
-                leading=15,
-                alignment=TA_CENTER
-            )
+        kop = Table(
+            [[logo, teks_kop]],
+            colWidths=[batas_logo + 10 * mm, doc.width - batas_logo - 10 * mm],
         )
-
-        tabel_kop = Table(
-            [[logo, kop]],
-            colWidths=[35 * mm, 240 * mm]
-        )
-
-        tabel_kop.setStyle(TableStyle([
+        kop.setStyle(TableStyle([
             ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-            ("ALIGN", (0, 0), (-1, -1), "CENTER")
+            ("ALIGN", (0, 0), (0, 0), "CENTER"),
+            ("ALIGN", (1, 0), (1, 0), "CENTER"),
+            ("LEFTPADDING", (0, 0), (-1, -1), 3 * mm),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 3 * mm),
+            ("TOPPADDING", (0, 0), (-1, -1), 2 * mm),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 2 * mm),
         ]))
+        story.append(kop)
+    else:
+        story.append(teks_kop)
 
-        story.append(tabel_kop)
-
-    story.append(Spacer(1, 5 * mm))
-
-    garis = Table(
-        [[""]],
-        colWidths=[275 * mm],
-        rowHeights=[1.5]
-    )
-
+    story.append(Spacer(1, 3 * mm))
+    garis = Table([[""]], colWidths=[doc.width], rowHeights=[1.8])
     garis.setStyle(TableStyle([
-        ("BACKGROUND", (0, 0), (-1, -1), colors.black)
+        ("BACKGROUND", (0, 0), (-1, -1), colors.black),
     ]))
-
     story.append(garis)
-    story.append(Spacer(1, 7 * mm))
-
-    story.append(
-        Paragraph(
-            "<b>LAPORAN HASIL PENGELOMPOKAN "
-            "DAN PRIORITAS USULAN MUSRENBANG</b>",
-            judul
-        )
-    )
-
-    story.append(
-        Paragraph(
-            f"Tahun {escape(str(tahun))}<br/>"
-            "Menggunakan Algoritma K-Means Clustering",
-            ParagraphStyle(
-                "SubPDF",
-                fontSize=9,
-                alignment=TA_CENTER
-            )
-        )
-    )
-
     story.append(Spacer(1, 5 * mm))
 
-    story.append(
-        Paragraph(
-            f"Sumber data: {escape(str(sumber_data))}",
-            styles["Normal"]
-        )
-    )
+    story.append(Paragraph(
+        "LAPORAN HASIL PENGELOMPOKAN DAN PRIORITAS USULAN MUSRENBANG",
+        style_judul,
+    ))
+    story.append(Paragraph(f"Tahun {escape(str(tahun))}", style_tahun))
+    story.append(Spacer(1, 6 * mm))
 
-    story.append(Spacer(1, 5 * mm))
+    # ------------------------- ISI SELURUH SHEET -------------------------
+    excel = pd.ExcelFile(io.BytesIO(laporan_excel))
+    sheet_berisi = 0
 
-    # MEMBACA SEMUA SHEET EXCEL
-    excel = pd.ExcelFile(
-        io.BytesIO(laporan_excel)
-    )
-
-    for nomor, nama_sheet in enumerate(excel.sheet_names):
-
-        if nomor > 0:
-            story.append(PageBreak())
-
-        story.append(
-            Paragraph(
-                f"<b>{escape(nama_sheet.upper())}</b>",
-                styles["Heading2"]
-            )
-        )
-
-        df = pd.read_excel(
-            excel,
-            sheet_name=nama_sheet,
-            dtype=object
-        ).fillna("")
-
+    for nama_sheet in excel.sheet_names:
+        df = pd.read_excel(excel, sheet_name=nama_sheet, dtype=object).fillna("")
         if df.empty:
             continue
 
-        data = [[
-            Paragraph(escape(str(k)), kepala)
-            for k in df.columns
+        if sheet_berisi > 0:
+            story.append(PageBreak())
+
+        # Hilangkan subjudul "LAPORAN PRIORITAS" yang tidak diperlukan.
+        if str(nama_sheet).strip().lower() not in {
+            "laporan prioritas", "laporan_prioritas"
+        }:
+            story.append(Paragraph(escape(str(nama_sheet)), style_sheet))
+
+        jumlah_kolom = len(df.columns)
+        if jumlah_kolom >= 18:
+            ukuran_font = 6
+        elif jumlah_kolom >= 10:
+            ukuran_font = 7
+        else:
+            ukuran_font = 8
+
+        style_isi = ParagraphStyle(
+            f"IsiTabelPDF{sheet_berisi}",
+            fontName=font_normal,
+            fontSize=ukuran_font,
+            leading=ukuran_font + 1.4,
+            alignment=TA_LEFT,
+            wordWrap="CJK",
+        )
+        style_header = ParagraphStyle(
+            f"HeaderTabelPDF{sheet_berisi}",
+            fontName=font_bold,
+            fontSize=max(ukuran_font, 6),
+            leading=ukuran_font + 1.2,
+            alignment=TA_CENTER,
+            textColor=colors.white,
+            wordWrap="CJK",
+        )
+
+        data_tabel = [[
+            Paragraph(escape(str(kolom)), style_header)
+            for kolom in df.columns
         ]]
 
         for _, baris in df.iterrows():
+            sel = []
+            for nilai in baris:
+                if isinstance(nilai, (float, np.floating)):
+                    teks_nilai = f"{nilai:,.4f}" if np.isfinite(nilai) else ""
+                elif isinstance(nilai, (int, np.integer)):
+                    teks_nilai = str(int(nilai))
+                else:
+                    teks_nilai = str(nilai)
+                sel.append(Paragraph(escape(teks_nilai).replace("\n", "<br/>"), style_isi))
+            data_tabel.append(sel)
 
-            data.append([
-                Paragraph(
-                    escape(str(nilai)),
-                    isi
-                )
-                for nilai in baris
-            ])
+        # Bobot lebar kolom berdasarkan nama kolom agar uraian lebih lega.
+        bobot_kolom = []
+        for kolom in df.columns:
+            nama = str(kolom).lower()
+            if any(k in nama for k in (
+                "uraian", "subkegiatan", "sub kegiatan", "indikator", "catatan", "keterangan"
+            )):
+                bobot = 3.2
+            elif any(k in nama for k in ("kelurahan", "kecamatan", "lokasi", "skpd", "bidang")):
+                bobot = 1.6
+            elif any(k in nama for k in ("no", "nomor", "tahun", "klaster", "prioritas")):
+                bobot = 0.75
+            else:
+                bobot = 1.15
+            bobot_kolom.append(bobot)
 
-        jumlah = len(df.columns)
-        lebar = 273 * mm / jumlah
+        total_bobot = sum(bobot_kolom) or 1
+        lebar_kolom = [doc.width * b / total_bobot for b in bobot_kolom]
 
         tabel = LongTable(
-            data,
-            colWidths=[lebar] * jumlah,
-            repeatRows=1
+            data_tabel,
+            colWidths=lebar_kolom,
+            repeatRows=1,
+            hAlign="LEFT",
+            splitByRow=1,
         )
-
         tabel.setStyle(TableStyle([
-            ("BACKGROUND", (0, 0), (-1, 0),
-             colors.HexColor("#681B32")),
-            ("GRID", (0, 0), (-1, -1), 0.4, colors.grey),
+            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#681B32")),
+            ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+            ("GRID", (0, 0), (-1, -1), 0.35, colors.HexColor("#B9ADB2")),
             ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-            ("ROWBACKGROUNDS", (0, 1), (-1, -1),
-             [colors.white, colors.HexColor("#F7F1F3")])
+            ("ALIGN", (0, 0), (-1, 0), "CENTER"),
+            ("LEFTPADDING", (0, 0), (-1, -1), 2.5),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 2.5),
+            ("TOPPADDING", (0, 0), (-1, -1), 3),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
+            ("ROWBACKGROUNDS", (0, 1), (-1, -1), [
+                colors.white,
+                colors.HexColor("#F4EFF1"),
+            ]),
         ]))
-
         story.append(tabel)
+        sheet_berisi += 1
 
-    # HALAMAN TANDA TANGAN
+    # ------------------------- HALAMAN TANDA TANGAN -------------------------
     story.append(PageBreak())
-
-    story.append(
-        Paragraph(
-            """
-            Bukittinggi, ........................ 2026<br/><br/>
-            Mengetahui,<br/>
-            Kepala Bappelitbangda<br/><br/><br/><br/>
-            <b>........................................</b><br/>
-            NIP. ....................................
-            """,
-            ParagraphStyle(
-                "TTDPDF",
-                fontSize=9,
-                leading=14,
-                alignment=TA_CENTER
-            )
-        )
+    style_ttd = ParagraphStyle(
+        "TandaTanganPDF",
+        fontName=font_normal,
+        fontSize=11,
+        leading=16,
+        alignment=TA_CENTER,
     )
-
-    def footer(canvas, doc):
-
-        canvas.saveState()
-        canvas.setFont("Helvetica", 8)
-
-        canvas.drawString(
-            12 * mm, 9 * mm,
-            "Bappelitbangda Kota Bukittinggi"
-        )
-
-        canvas.drawRightString(
-            halaman[0] - 12 * mm,
-            9 * mm,
-            f"Halaman {doc.page}"
-        )
-
-        canvas.restoreState()
-
-    doc.build(
-        story,
-        onFirstPage=footer,
-        onLaterPages=footer
+    ttd = Paragraph(
+        "Bukittinggi, ................................ 2026<br/><br/>"
+        "Mengetahui,<br/>Kepala Bappelitbangda<br/><br/><br/><br/><br/>"
+        "<b>........................................</b><br/>"
+        "NIP. ....................................",
+        style_ttd,
     )
+    tabel_ttd = Table([["", ttd]], colWidths=[doc.width * 0.55, doc.width * 0.45])
+    tabel_ttd.setStyle(TableStyle([
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+    ]))
+    story.append(tabel_ttd)
 
+    # Tidak menambahkan sumber file, watermark, footer, atau nomor halaman.
+    doc.build(story)
     buffer.seek(0)
-
     return buffer.getvalue()
-
 
 def donat(counts, judul):
 
@@ -3169,24 +3183,48 @@ elif menu == "Hasil Clustering":
 elif menu == "Laporan":
 
     judul_halaman(
-        "Laporan Prioritas Usulan",
-        "Tabel ringkasan dan laporan Excel yang siap diunduh."
+        "Laporan Usulan Musrenbang",
+        "Pratinjau data serta unduh laporan Excel atau PDF dengan ukuran kertas pilihan."
     )
 
     if bundle is None:
-
-        st.warning(
-            "Jalankan analisis terlebih dahulu."
-        )
+        st.warning("Jalankan analisis terlebih dahulu.")
 
     else:
-
+        st.subheader("Pratinjau Tabel Laporan")
         st.dataframe(
             core.tabel_laporan(hasil),
             use_container_width=True,
             height=400,
             hide_index=True
         )
+
+        st.divider()
+        st.subheader("Pengaturan Cetak Laporan PDF")
+        kolom_ukuran, kolom_orientasi = st.columns(2)
+
+        with kolom_ukuran:
+            ukuran_kertas = st.selectbox(
+                "Pilih ukuran kertas",
+                options=["A3", "A4", "F4"],
+                index=0,
+                key="pilihan_ukuran_kertas_pdf",
+                help="A3 cocok untuk tabel yang memiliki banyak kolom. F4 menggunakan ukuran 21,5 x 33 cm."
+            )
+
+        with kolom_orientasi:
+            orientasi_pdf = st.selectbox(
+                "Pilih orientasi kertas",
+                options=["Landscape", "Portrait"],
+                index=0,
+                key="pilihan_orientasi_pdf",
+                help="Landscape berarti melebar, sedangkan Portrait berarti berdiri."
+            )
+
+        if ukuran_kertas == "A3" and orientasi_pdf == "Landscape":
+            st.info("A3 Landscape direkomendasikan untuk tabel Musrenbang yang memiliki banyak kolom.")
+        elif orientasi_pdf == "Portrait":
+            st.caption("Orientasi Portrait membuat halaman berdiri. Kolom tabel akan dipadatkan agar masuk ke lebar halaman.")
 
         rek = core.rekap_hipotesis(
             bundle["h1"],
@@ -3195,32 +3233,20 @@ elif menu == "Laporan":
         )
 
         parameter = {
-
             "Sumber data": st.session_state.source_name,
-
             "Tahun RKPD": bundle["year"],
-
             "Metode": "K-Means++",
-
             "Jumlah klaster": 3,
-
             "Bobot frekuensi": 0.6,
-
             "Bobot anggaran": 0.4,
-
             "Transformasi anggaran": "log10",
-
             "Normalisasi": "Min-Max",
-
             "One-hot": "Infrastruktur, Sosial, Ekonomi",
-
             "n_init": 10,
-
             "random_state": 42
         }
 
         try:
-
             laporan = core.buat_laporan_excel(
                 hasil,
                 bundle["profile"],
@@ -3230,38 +3256,36 @@ elif menu == "Laporan":
                 bundle["characteristics"]
             )
 
+            st.divider()
+            st.subheader("Unduh Laporan")
+
             st.download_button(
                 "Unduh laporan Excel",
-                laporan,
-                "Laporan_Prioritas_Musrenbang.xlsx",
-                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                type="primary",
+                data=laporan,
+                file_name="Laporan_Prioritas_Musrenbang.xlsx",
+                mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                type="secondary",
                 use_container_width=True
             )
 
-            # MEMBUAT FILE PDF
             laporan_pdf = buat_laporan_pdf(
-                laporan,
-                bundle["year"],
-                st.session_state.source_name
+                laporan_excel=laporan,
+                tahun=bundle["year"],
+                ukuran_kertas=ukuran_kertas,
+                orientasi=orientasi_pdf
             )
 
-            # TOMBOL UNDUH PDF
             st.download_button(
-                "Unduh laporan PDF",
+                f"Unduh laporan PDF ({ukuran_kertas} {orientasi_pdf})",
                 data=laporan_pdf,
-                file_name="Laporan_Prioritas_Musrenbang.pdf",
+                file_name=f"Laporan_Prioritas_Musrenbang_{ukuran_kertas}_{orientasi_pdf}.pdf",
                 mime="application/pdf",
                 type="primary",
                 use_container_width=True
             )
 
-
         except Exception as e:
-
-            st.error(
-                f"Gagal membuat laporan: {e}"
-            )
+            st.error(f"Gagal membuat laporan: {e}")
 
 
 # ============================================================
