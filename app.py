@@ -1,11 +1,13 @@
 
 """Aplikasi Sistem Prioritas Usulan Musrenbang Kota Bukittinggi."""
 
+
 import io
 import re
 import difflib
 import base64
 from pathlib import Path
+from datetime import datetime
 
 import pandas as pd
 import numpy as np
@@ -14,6 +16,26 @@ import plotly.express as px
 import plotly.graph_objects as go
 
 import core
+
+# LIBRARY PEMBUAT PDF
+from PIL import Image as PILImage
+
+from reportlab.lib import colors
+from reportlab.lib.pagesizes import A3, landscape
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib.enums import TA_CENTER, TA_LEFT
+from reportlab.lib.units import mm
+from reportlab.platypus import (
+    SimpleDocTemplate,
+    Paragraph,
+    Spacer,
+    Table,
+    LongTable,
+    TableStyle,
+    PageBreak,
+    Image as RLImage
+)
+from xml.sax.saxutils import escape
 
 
 # ============================================================
@@ -26,6 +48,7 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="expanded"
 )
+
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -41,6 +64,7 @@ LOGO = next(
     ),
     None
 )
+
 
 WARNA = {
     "Prioritas Tinggi": "#1E7B4F",
@@ -995,6 +1019,253 @@ def gaya(fig):
     )
 
     return fig
+
+
+# ============================================================
+# FUNGSI PEMBUAT LAPORAN PDF
+# ============================================================
+
+def buat_laporan_pdf(laporan_excel, tahun, sumber_data):
+
+    buffer = io.BytesIO()
+    halaman = landscape(A3)
+
+    doc = SimpleDocTemplate(
+        buffer,
+        pagesize=halaman,
+        rightMargin=12 * mm,
+        leftMargin=12 * mm,
+        topMargin=12 * mm,
+        bottomMargin=18 * mm
+    )
+
+    styles = getSampleStyleSheet()
+    story = []
+
+    judul = ParagraphStyle(
+        "JudulPDF",
+        parent=styles["Title"],
+        fontSize=14,
+        alignment=TA_CENTER,
+        textColor=colors.HexColor("#681B32")
+    )
+
+    isi = ParagraphStyle(
+        "IsiPDF",
+        parent=styles["Normal"],
+        fontSize=6,
+        leading=7
+    )
+
+    kepala = ParagraphStyle(
+        "KepalaPDF",
+        parent=isi,
+        fontName="Helvetica-Bold",
+        textColor=colors.white,
+        alignment=TA_CENTER
+    )
+
+    # LOGO DAN KOP SURAT
+    if LOGO is not None:
+
+        logo_buffer = io.BytesIO()
+
+        with PILImage.open(LOGO) as gambar:
+            gambar.convert("RGB").save(
+                logo_buffer,
+                format="PNG"
+            )
+
+        logo_buffer.seek(0)
+
+        logo = RLImage(
+            logo_buffer,
+            width=24 * mm,
+            height=30 * mm,
+            kind="proportional"
+        )
+
+        kop = Paragraph(
+            """
+            <b>PEMERINTAH KOTA BUKITTINGGI</b><br/>
+            <b>BADAN PERENCANAAN PEMBANGUNAN,</b><br/>
+            <b>PENELITIAN DAN PENGEMBANGAN DAERAH</b>
+            """,
+            ParagraphStyle(
+                "KopPDF",
+                fontSize=11,
+                leading=15,
+                alignment=TA_CENTER
+            )
+        )
+
+        tabel_kop = Table(
+            [[logo, kop]],
+            colWidths=[35 * mm, 240 * mm]
+        )
+
+        tabel_kop.setStyle(TableStyle([
+            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+            ("ALIGN", (0, 0), (-1, -1), "CENTER")
+        ]))
+
+        story.append(tabel_kop)
+
+    story.append(Spacer(1, 5 * mm))
+
+    garis = Table(
+        [[""]],
+        colWidths=[275 * mm],
+        rowHeights=[1.5]
+    )
+
+    garis.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, -1), colors.black)
+    ]))
+
+    story.append(garis)
+    story.append(Spacer(1, 7 * mm))
+
+    story.append(
+        Paragraph(
+            "<b>LAPORAN HASIL PENGELOMPOKAN "
+            "DAN PRIORITAS USULAN MUSRENBANG</b>",
+            judul
+        )
+    )
+
+    story.append(
+        Paragraph(
+            f"Tahun {escape(str(tahun))}<br/>"
+            "Menggunakan Algoritma K-Means Clustering",
+            ParagraphStyle(
+                "SubPDF",
+                fontSize=9,
+                alignment=TA_CENTER
+            )
+        )
+    )
+
+    story.append(Spacer(1, 5 * mm))
+
+    story.append(
+        Paragraph(
+            f"Sumber data: {escape(str(sumber_data))}",
+            styles["Normal"]
+        )
+    )
+
+    story.append(Spacer(1, 5 * mm))
+
+    # MEMBACA SEMUA SHEET EXCEL
+    excel = pd.ExcelFile(
+        io.BytesIO(laporan_excel)
+    )
+
+    for nomor, nama_sheet in enumerate(excel.sheet_names):
+
+        if nomor > 0:
+            story.append(PageBreak())
+
+        story.append(
+            Paragraph(
+                f"<b>{escape(nama_sheet.upper())}</b>",
+                styles["Heading2"]
+            )
+        )
+
+        df = pd.read_excel(
+            excel,
+            sheet_name=nama_sheet,
+            dtype=object
+        ).fillna("")
+
+        if df.empty:
+            continue
+
+        data = [[
+            Paragraph(escape(str(k)), kepala)
+            for k in df.columns
+        ]]
+
+        for _, baris in df.iterrows():
+
+            data.append([
+                Paragraph(
+                    escape(str(nilai)),
+                    isi
+                )
+                for nilai in baris
+            ])
+
+        jumlah = len(df.columns)
+        lebar = 273 * mm / jumlah
+
+        tabel = LongTable(
+            data,
+            colWidths=[lebar] * jumlah,
+            repeatRows=1
+        )
+
+        tabel.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, 0),
+             colors.HexColor("#681B32")),
+            ("GRID", (0, 0), (-1, -1), 0.4, colors.grey),
+            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+            ("ROWBACKGROUNDS", (0, 1), (-1, -1),
+             [colors.white, colors.HexColor("#F7F1F3")])
+        ]))
+
+        story.append(tabel)
+
+    # HALAMAN TANDA TANGAN
+    story.append(PageBreak())
+
+    story.append(
+        Paragraph(
+            """
+            Bukittinggi, ........................ 2026<br/><br/>
+            Mengetahui,<br/>
+            Kepala Bappelitbangda<br/><br/><br/><br/>
+            <b>........................................</b><br/>
+            NIP. ....................................
+            """,
+            ParagraphStyle(
+                "TTDPDF",
+                fontSize=9,
+                leading=14,
+                alignment=TA_CENTER
+            )
+        )
+    )
+
+    def footer(canvas, doc):
+
+        canvas.saveState()
+        canvas.setFont("Helvetica", 8)
+
+        canvas.drawString(
+            12 * mm, 9 * mm,
+            "Bappelitbangda Kota Bukittinggi"
+        )
+
+        canvas.drawRightString(
+            halaman[0] - 12 * mm,
+            9 * mm,
+            f"Halaman {doc.page}"
+        )
+
+        canvas.restoreState()
+
+    doc.build(
+        story,
+        onFirstPage=footer,
+        onLaterPages=footer
+    )
+
+    buffer.seek(0)
+
+    return buffer.getvalue()
 
 
 def donat(counts, judul):
@@ -2967,6 +3238,24 @@ elif menu == "Laporan":
                 type="primary",
                 use_container_width=True
             )
+
+            # MEMBUAT FILE PDF
+            laporan_pdf = buat_laporan_pdf(
+                laporan,
+                bundle["year"],
+                st.session_state.source_name
+            )
+
+            # TOMBOL UNDUH PDF
+            st.download_button(
+                "Unduh laporan PDF",
+                data=laporan_pdf,
+                file_name="Laporan_Prioritas_Musrenbang.pdf",
+                mime="application/pdf",
+                type="primary",
+                use_container_width=True
+            )
+
 
         except Exception as e:
 
