@@ -1272,6 +1272,9 @@ def buat_laporan_pdf(laporan_excel, tahun, ukuran_kertas="A3", orientasi="Landsc
                 bobot = 3.2
             elif any(k in nama for k in ("kelurahan", "kecamatan", "lokasi", "skpd", "bidang")):
                 bobot = 1.6
+            elif "label prioritas" in nama:
+                # Kolom Label Prioritas dibuat sedikit lebih lebar agar teks terbaca.
+                bobot = 1.5
             elif any(k in nama for k in ("no", "nomor", "tahun", "klaster", "prioritas")):
                 bobot = 0.75
             else:
@@ -1307,6 +1310,9 @@ def buat_laporan_pdf(laporan_excel, tahun, ukuran_kertas="A3", orientasi="Landsc
         sheet_berisi += 1
 
     # ------------------------- TANDA TANGAN -------------------------
+    # Beri jarak 1,5 cm antara tabel terakhir dan tulisan "Bukittinggi".
+    story.append(Spacer(1, 15 * mm))
+
     # Tanda tangan mengikuti isi laporan; halaman baru hanya dibuat
     # otomatis jika ruang pada halaman saat ini tidak mencukupi.
     style_ttd = ParagraphStyle(
