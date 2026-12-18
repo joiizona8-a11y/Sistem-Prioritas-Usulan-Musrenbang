@@ -1048,12 +1048,11 @@ def buat_laporan_pdf(laporan_excel, tahun, ukuran_kertas="A3", orientasi="Landsc
     doc = SimpleDocTemplate(
         buffer,
         pagesize=ukuran_final,
-        # Margin dokumen mengikuti permintaan:
-        # kiri 3 cm, kanan/atas/bawah 2,25 cm.
-        rightMargin=22.5 * mm,
+        # Margin surat dibuat sama pada semua sisi: 3 cm.
+        rightMargin=30 * mm,
         leftMargin=30 * mm,
-        topMargin=22.5 * mm,
-        bottomMargin=22.5 * mm,
+        topMargin=30 * mm,
+        bottomMargin=30 * mm,
         title="Laporan Hasil Pengelompokan dan Prioritas Usulan Musrenbang",
         author="Bappelitbangda Kota Bukittinggi",
     )
@@ -1066,9 +1065,9 @@ def buat_laporan_pdf(laporan_excel, tahun, ukuran_kertas="A3", orientasi="Landsc
     style_kop = ParagraphStyle(
         "KopSuratPDF",
         fontName=font_bold,
-        # Kop diperbesar agar bidang teks terisi lebih proporsional.
-        fontSize=20 if ukuran_kertas == "A3" else 16,
-        leading=25 if ukuran_kertas == "A3" else 20,
+        # Ukuran kop diperkecil agar lebih formal, tetapi tetap jelas.
+        fontSize=16 if ukuran_kertas == "A3" else 13,
+        leading=21 if ukuran_kertas == "A3" else 17,
         alignment=TA_CENTER,
         textColor=colors.black,
         spaceBefore=1 * mm,
@@ -1118,8 +1117,8 @@ def buat_laporan_pdf(laporan_excel, tahun, ukuran_kertas="A3", orientasi="Landsc
             gambar.convert("RGBA").save(logo_buffer, format="PNG")
         logo_buffer.seek(0)
 
-        batas_logo = 38 * mm if ukuran_kertas == "A3" else 29 * mm
-        lebar_kolom_logo = batas_logo + 12 * mm
+        batas_logo = 32 * mm if ukuran_kertas == "A3" else 25 * mm
+        lebar_kolom_logo = batas_logo + 14 * mm
         lebar_kolom_teks = doc.width - lebar_kolom_logo
         logo = RLImage(
             logo_buffer,
@@ -1140,8 +1139,8 @@ def buat_laporan_pdf(laporan_excel, tahun, ukuran_kertas="A3", orientasi="Landsc
             ("RIGHTPADDING", (0, 0), (0, 0), 2 * mm),
             ("LEFTPADDING", (1, 0), (1, 0), 2 * mm),
             ("RIGHTPADDING", (1, 0), (1, 0), 2 * mm),
-            ("TOPPADDING", (0, 0), (-1, -1), 3 * mm),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 3 * mm),
+            ("TOPPADDING", (0, 0), (-1, -1), 2 * mm),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 2 * mm),
         ]))
         story.append(kop)
     else:
