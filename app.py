@@ -1065,13 +1065,13 @@ def buat_laporan_pdf(laporan_excel, tahun, ukuran_kertas="A3", orientasi="Landsc
     style_kop = ParagraphStyle(
         "KopSuratPDF",
         fontName=font_bold,
-        # Ukuran kop diperkecil agar lebih formal, tetapi tetap jelas.
-        fontSize=16 if ukuran_kertas == "A3" else 13,
-        leading=21 if ukuran_kertas == "A3" else 17,
+        # Ukuran dibuat formal dan tidak terlalu besar.
+        fontSize=14 if ukuran_kertas == "A3" else 12,
+        leading=18 if ukuran_kertas == "A3" else 15,
         alignment=TA_CENTER,
         textColor=colors.black,
-        spaceBefore=1 * mm,
-        spaceAfter=1 * mm,
+        spaceBefore=0,
+        spaceAfter=0,
         allowWidows=0,
         allowOrphans=0,
     )
@@ -1104,6 +1104,8 @@ def buat_laporan_pdf(laporan_excel, tahun, ukuran_kertas="A3", orientasi="Landsc
     story = []
 
     # ------------------------- KOP SURAT -------------------------
+    # Tiga kolom membuat logo di kiri dan tulisan kop tepat di tengah
+    # keseluruhan halaman, sehingga tidak tampak berat sebelah/kosong.
     teks_kop = Paragraph(
         "PEMERINTAH KOTA BUKITTINGGI<br/>"
         "BADAN PERENCANAAN PEMBANGUNAN,<br/>"
@@ -1111,47 +1113,54 @@ def buat_laporan_pdf(laporan_excel, tahun, ukuran_kertas="A3", orientasi="Landsc
         style_kop,
     )
 
+    ukuran_logo = 35 * mm if ukuran_kertas == "A3" else 30 * mm
+    kolom_samping = 38 * mm if ukuran_kertas == "A3" else 32 * mm
+
     if LOGO is not None and LOGO.exists():
         logo_buffer = io.BytesIO()
         with PILImage.open(LOGO) as gambar:
             gambar.convert("RGBA").save(logo_buffer, format="PNG")
         logo_buffer.seek(0)
 
-        batas_logo = 32 * mm if ukuran_kertas == "A3" else 25 * mm
-        lebar_kolom_logo = batas_logo + 14 * mm
-        lebar_kolom_teks = doc.width - lebar_kolom_logo
         logo = RLImage(
             logo_buffer,
-            width=batas_logo,
-            height=batas_logo,
+            width=ukuran_logo,
+            height=ukuran_logo,
             kind="proportional",
         )
+
+        lebar_teks = doc.width - (2 * kolom_samping)
         kop = Table(
-            [[logo, teks_kop]],
-            colWidths=[lebar_kolom_logo, lebar_kolom_teks],
+            [[logo, teks_kop, ""]],
+            colWidths=[kolom_samping, lebar_teks, kolom_samping],
             hAlign="LEFT",
         )
         kop.setStyle(TableStyle([
             ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
             ("ALIGN", (0, 0), (0, 0), "CENTER"),
             ("ALIGN", (1, 0), (1, 0), "CENTER"),
-            ("LEFTPADDING", (0, 0), (0, 0), 1 * mm),
-            ("RIGHTPADDING", (0, 0), (0, 0), 2 * mm),
-            ("LEFTPADDING", (1, 0), (1, 0), 2 * mm),
-            ("RIGHTPADDING", (1, 0), (1, 0), 2 * mm),
-            ("TOPPADDING", (0, 0), (-1, -1), 2 * mm),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 2 * mm),
+            ("LEFTPADDING", (0, 0), (-1, -1), 1.5 * mm),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 1.5 * mm),
+            ("TOPPADDING", (0, 0), (-1, -1), 3 * mm),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 3 * mm),
         ]))
         story.append(kop)
     else:
         story.append(teks_kop)
 
+    # Garis kop ganda yang lebih rapi dan tegas.
     story.append(Spacer(1, 3 * mm))
-    garis = Table([[""]], colWidths=[doc.width], rowHeights=[1.8])
-    garis.setStyle(TableStyle([
+    garis_atas = Table([[""]], colWidths=[doc.width], rowHeights=[1.4])
+    garis_atas.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, -1), colors.black),
     ]))
-    story.append(garis)
+    story.append(garis_atas)
+    story.append(Spacer(1, 0.8 * mm))
+    garis_bawah = Table([[""]], colWidths=[doc.width], rowHeights=[0.55])
+    garis_bawah.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, -1), colors.black),
+    ]))
+    story.append(garis_bawah)
     story.append(Spacer(1, 5 * mm))
 
     story.append(Paragraph(
