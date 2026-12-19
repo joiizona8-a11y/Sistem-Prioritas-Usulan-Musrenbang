@@ -1365,7 +1365,7 @@ def buat_laporan_pdf(laporan_excel, tahun, ukuran_kertas="A3", orientasi="Landsc
         ],
         [
             Paragraph(
-                "<b>KEPALA BIDANG PERENCANAAN<br/>"
+                "<b>KEPALA BIDANG PERENCANAAN,<br/>"
                 "PENGENDALIAN DAN EVALUASI<br/>"
                 "PEMBANGUNAN DAERAH</b>",
                 style_ttd_bold,
@@ -3388,6 +3388,52 @@ elif menu == "Laporan":
                 parameter,
                 bundle["characteristics"]
             )
+
+            # Hilangkan sheet ringkasan/analisis tambahan dari file laporan.
+            # Sheet utama berisi daftar prioritas usulan tetap dipertahankan.
+            from openpyxl import load_workbook
+
+            workbook_laporan = load_workbook(io.BytesIO(laporan))
+            nama_sheet_dihapus = {
+                "ringkasan klaster",
+                "evaluasi k",
+                "evaluasi jumlah klaster",
+                "uji hipotesis",
+                "pengujian hipotesis",
+                "statistik",
+                "statistik deskriptif",
+                "bidang",
+                "distribusi jenis bidang",
+                "parameter",
+                "parameter analisis",
+            }
+
+            kata_kunci_sheet_dihapus = (
+                "ringkasan klaster",
+                "evaluasi k",
+                "evaluasi jumlah klaster",
+                "uji hipotesis",
+                "pengujian hipotesis",
+                "statistik",
+                "bidang",
+                "parameter",
+            )
+
+            for nama_sheet in list(workbook_laporan.sheetnames):
+                nama_normal = " ".join(str(nama_sheet).strip().lower().replace("_", " ").split())
+                if (
+                    nama_normal in nama_sheet_dihapus
+                    or any(kata in nama_normal for kata in kata_kunci_sheet_dihapus)
+                ):
+                    del workbook_laporan[nama_sheet]
+
+            # Pastikan workbook tetap memiliki minimal satu sheet.
+            if not workbook_laporan.sheetnames:
+                workbook_laporan.create_sheet("Laporan Prioritas")
+
+            buffer_laporan = io.BytesIO()
+            workbook_laporan.save(buffer_laporan)
+            laporan = buffer_laporan.getvalue()
 
             st.divider()
             st.subheader("Unduh Laporan")
