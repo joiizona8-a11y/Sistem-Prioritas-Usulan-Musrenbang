@@ -1312,65 +1312,96 @@ def buat_laporan_pdf(laporan_excel, tahun, ukuran_kertas="A3", orientasi="Landsc
     # ------------------------- TANDA TANGAN -------------------------
     story.append(Spacer(1, 15 * mm))
 
-    # Area tanda tangan dibuat lebih lega, terutama jarak jabatan Kepala Badan ke nama pejabat.
+    # Setiap baris tanda tangan dibuat sebagai satu baris tabel bersama.
+    # Dengan demikian, jabatan yang panjang tidak menggeser nama, garis,
+    # maupun NIP salah satu pejabat dibandingkan pejabat lainnya.
+    lebar_ttd = doc.width / 2
     style_ttd = ParagraphStyle(
         "TandaTanganPDF",
         fontName=font_normal,
-        fontSize=10.5,
-        leading=17,
+        fontSize=9.5,
+        leading=13,
         alignment=TA_CENTER,
         spaceBefore=0,
         spaceAfter=0,
+        wordWrap="CJK",
     )
-    # Tanggal digeser lebih jauh ke kiri agar memiliki margin visual yang nyaman.
+    style_ttd_bold = ParagraphStyle(
+        "TandaTanganBoldPDF",
+        parent=style_ttd,
+        fontName=font_bold,
+    )
     style_tanggal_ttd = ParagraphStyle(
         "TanggalTandaTanganPDF",
         parent=style_ttd,
-        alignment=TA_RIGHT,
+        alignment=TA_CENTER,
     )
+
     tanggal_ttd = Paragraph(
         "Bukittinggi, ................................ 2026",
         style_tanggal_ttd,
     )
-    tabel_tanggal_ttd = Table([[tanggal_ttd]], colWidths=[doc.width])
+    tabel_tanggal_ttd = Table(
+        [["", tanggal_ttd]],
+        colWidths=[lebar_ttd, lebar_ttd],
+    )
     tabel_tanggal_ttd.setStyle(TableStyle([
-        ("ALIGN", (0, 0), (-1, -1), "RIGHT"),
-        ("LEFTPADDING", (0, 0), (-1, -1), 0),
-        ("RIGHTPADDING", (0, 0), (-1, -1), 25 * mm),
+        ("ALIGN", (0, 0), (-1, -1), "CENTER"),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 3 * mm),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 3 * mm),
         ("TOPPADDING", (0, 0), (-1, -1), 0),
         ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
     ]))
     story.append(tabel_tanggal_ttd)
     story.append(Spacer(1, 8 * mm))
 
-    ttd_kabid = Paragraph(
-        "<b>Mengetahui,</b><br/>"
-        "<b>KEPALA BIDANG PPEPD</b><br/><br/><br/><br/><br/>"
-        "<b>RONNY, S.Si., M.E.</b><br/>"
-        "<u>____________________________</u><br/>"
-        "NIP. 198109052008021001",
-        style_ttd,
-    )
-    ttd_kepala_badan = Paragraph(
-        "<b>Menyetujui,</b><br/>"
-        "<b>KEPALA BADAN PERENCANAAN PEMBANGUNAN<br/>"
-        "PENELITIAN DAN PENGEMBANGAN DAERAH<br/>"
-        "KOTA BUKITTINGGI</b><br/><br/><br/><br/><br/><br/><br/>"
-        "<b>ADE MULYANI, S.E., M.Si.</b><br/>"
-        "<u>____________________________</u><br/>"
-        "NIP. 19740331998032004",
-        style_ttd,
-    )
-    # Beri ruang kosong di tengah dan porsi lebih lebar untuk blok Kepala Badan.
+    # Dua kolom berbagi tinggi baris yang sama: Mengetahui/Menyetujui,
+    # jabatan, ruang tanda tangan, nama, garis, dan NIP akan sejajar.
+    data_ttd = [
+        [
+            Paragraph("<b>Mengetahui,</b>", style_ttd_bold),
+            Paragraph("<b>Menyetujui,</b>", style_ttd_bold),
+        ],
+        [
+            Paragraph(
+                "<b>KEPALA BIDANG PERENCANAAN,<br/>"
+                "PENGENDALIAN DAN EVALUASI<br/>"
+                "PEMBANGUNAN DAERAH</b>",
+                style_ttd_bold,
+            ),
+            Paragraph(
+                "<b>KEPALA BADAN PERENCANAAN PEMBANGUNAN<br/>"
+                "PENELITIAN DAN PENGEMBANGAN DAERAH<br/>"
+                "KOTA BUKITTINGGI</b>",
+                style_ttd_bold,
+            ),
+        ],
+        ["", ""],
+        [
+            Paragraph("<b>RONNY, S.Si., M.E.</b>", style_ttd_bold),
+            Paragraph("<b>ADE MULYANI, S.E., M.Si.</b>", style_ttd_bold),
+        ],
+        [
+            Paragraph("<u>____________________________</u>", style_ttd),
+            Paragraph("<u>____________________________</u>", style_ttd),
+        ],
+        [
+            Paragraph("NIP. 198109052008021001", style_ttd),
+            Paragraph("NIP. 19740331998032004", style_ttd),
+        ],
+    ]
     tabel_ttd = Table(
-        [[ttd_kabid, "", ttd_kepala_badan]],
-        colWidths=[doc.width * 0.42, doc.width * 0.08, doc.width * 0.50],
+        data_ttd,
+        colWidths=[lebar_ttd, lebar_ttd],
+        rowHeights=[None, None, 25 * mm, None, None, None],
         hAlign="LEFT",
     )
     tabel_ttd.setStyle(TableStyle([
         ("VALIGN", (0, 0), (-1, -1), "TOP"),
-        ("LEFTPADDING", (0, 0), (-1, -1), 2 * mm),
-        ("RIGHTPADDING", (0, 0), (-1, -1), 2 * mm),
+        ("ALIGN", (0, 0), (-1, -1), "CENTER"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 5 * mm),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 5 * mm),
         ("TOPPADDING", (0, 0), (-1, -1), 0),
         ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
     ]))
