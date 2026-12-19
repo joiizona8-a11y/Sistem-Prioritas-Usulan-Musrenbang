@@ -1322,16 +1322,27 @@ def buat_laporan_pdf(laporan_excel, tahun, ukuran_kertas="A3", orientasi="Landsc
         leading=16,
         alignment=TA_CENTER,
     )
-    ttd = Paragraph(
-        "Bukittinggi, ................................ 2026<br/><br/>"
-        "<b>KEPALA BADAN PERENCANAAN PEMBANGUNAN<br/>"
-        "PENELITIAN DAN PENGEMBANGAN DAERAH<br/>"
-        "KOTA BUKITTINGGI</b><br/><br/><br/><br/>"
-        "<b>........................................</b><br/>"
-        "NIP. ....................................",
+    ttd_kabid = Paragraph(
+        "<b>Mengetahui,</b><br/>"
+        "<b>KEPALA BIDANG PPEPD</b><br/><br/><br/><br/><br/>"
+        "<b>RONNY, S.Si., M.E.</b><br/>"
+        "NIP. 198109052008021001",
         style_ttd,
     )
-    tabel_ttd = Table([["", ttd]], colWidths=[doc.width * 0.55, doc.width * 0.45])
+    ttd_kepala_badan = Paragraph(
+        "Bukittinggi, ................................ 2026<br/>"
+        "<b>Menyetujui,</b><br/>"
+        "<b>KEPALA BADAN PERENCANAAN PEMBANGUNAN<br/>"
+        "PENELITIAN DAN PENGEMBANGAN DAERAH<br/>"
+        "KOTA BUKITTINGGI</b><br/><br/><br/>"
+        "<b>ADE MULYANI, S.E., M.Si.</b><br/>"
+        "NIP. 19740331998032004",
+        style_ttd,
+    )
+    tabel_ttd = Table(
+        [[ttd_kabid, ttd_kepala_badan]],
+        colWidths=[doc.width * 0.5, doc.width * 0.5],
+    )
     tabel_ttd.setStyle(TableStyle([
         ("VALIGN", (0, 0), (-1, -1), "TOP"),
     ]))
