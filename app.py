@@ -1322,20 +1322,43 @@ def buat_laporan_pdf(laporan_excel, tahun, ukuran_kertas="A3", orientasi="Landsc
         leading=16,
         alignment=TA_CENTER,
     )
+    # Tanggal ditempatkan tersendiri di kanan atas, dengan jarak
+    # sebelum baris persetujuan agar "Mengetahui" dan "Menyetujui" sejajar.
+    style_tanggal_ttd = ParagraphStyle(
+        "TanggalTandaTanganPDF",
+        parent=style_ttd,
+        alignment=TA_RIGHT,
+    )
+    tanggal_ttd = Paragraph(
+        "Bukittinggi, ................................ 2026",
+        style_tanggal_ttd,
+    )
+    tabel_tanggal_ttd = Table([[tanggal_ttd]], colWidths=[doc.width])
+    tabel_tanggal_ttd.setStyle(TableStyle([
+        ("ALIGN", (0, 0), (-1, -1), "RIGHT"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 0),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+        ("TOPPADDING", (0, 0), (-1, -1), 0),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+    ]))
+    story.append(tabel_tanggal_ttd)
+    story.append(Spacer(1, 8 * mm))
+
     ttd_kabid = Paragraph(
         "<b>Mengetahui,</b><br/>"
         "<b>KEPALA BIDANG PPEPD</b><br/><br/><br/><br/><br/>"
         "<b>RONNY, S.Si., M.E.</b><br/>"
+        "<u>____________________________</u><br/>"
         "NIP. 198109052008021001",
         style_ttd,
     )
     ttd_kepala_badan = Paragraph(
-        "Bukittinggi, ................................ 2026<br/>"
         "<b>Menyetujui,</b><br/>"
         "<b>KEPALA BADAN PERENCANAAN PEMBANGUNAN<br/>"
         "PENELITIAN DAN PENGEMBANGAN DAERAH<br/>"
         "KOTA BUKITTINGGI</b><br/><br/><br/>"
         "<b>ADE MULYANI, S.E., M.Si.</b><br/>"
+        "<u>____________________________</u><br/>"
         "NIP. 19740331998032004",
         style_ttd,
     )
