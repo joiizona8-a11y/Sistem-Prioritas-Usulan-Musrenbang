@@ -963,6 +963,34 @@ div[data-testid="stAlert"] svg {
     fill: #681B32 !important;
     color: #681B32 !important;
 }
+
+
+/* Ruang tambahan untuk label ringkasan agar tidak berhimpitan. */
+[data-testid="stMetricLabel"] {
+    padding-bottom: 8px !important;
+    margin-bottom: 4px !important;
+    line-height: 1.65 !important;
+    white-space: normal !important;
+}
+
+[data-testid="stMetric"] {
+    padding: 18px 20px !important;
+    min-height: 112px;
+}
+
+/* Jarak antarkolom ringkasan dan kartu informasi. */
+[data-testid="stHorizontalBlock"] {
+    column-gap: 1.35rem !important;
+}
+
+/* Beri ruang pada judul kolom tabel, termasuk Jenis Bidang/Kegiatan. */
+[data-testid="stDataFrame"] thead th,
+[data-testid="stTable"] thead th {
+    padding: 12px 14px !important;
+    line-height: 1.55 !important;
+    white-space: normal !important;
+}
+
 </style>
 """, unsafe_allow_html=True)
 
