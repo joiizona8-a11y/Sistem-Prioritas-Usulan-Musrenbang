@@ -1365,7 +1365,7 @@ def buat_laporan_pdf(laporan_excel, tahun, ukuran_kertas="A3", orientasi="Landsc
         ],
         [
             Paragraph(
-                "<b>KEPALA BIDANG PERENCANAAN,<br/>"
+                "<b>KEPALA BIDANG PERENCANAAN<br/>"
                 "PENGENDALIAN DAN EVALUASI<br/>"
                 "PEMBANGUNAN DAERAH</b>",
                 style_ttd_bold,
@@ -1404,6 +1404,9 @@ def buat_laporan_pdf(laporan_excel, tahun, ukuran_kertas="A3", orientasi="Landsc
         ("RIGHTPADDING", (0, 0), (-1, -1), 5 * mm),
         ("TOPPADDING", (0, 0), (-1, -1), 0),
         ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+        # Beri jarak kecil antara salam pembuka dan baris jabatan.
+        ("BOTTOMPADDING", (0, 0), (-1, 0), 2.5 * mm),
+        ("TOPPADDING", (0, 1), (-1, 1), 1.5 * mm),
     ]))
     story.append(tabel_ttd)
 
