@@ -1310,20 +1310,19 @@ def buat_laporan_pdf(laporan_excel, tahun, ukuran_kertas="A3", orientasi="Landsc
         sheet_berisi += 1
 
     # ------------------------- TANDA TANGAN -------------------------
-    # Beri jarak 1,5 cm antara tabel terakhir dan tulisan "Bukittinggi".
     story.append(Spacer(1, 15 * mm))
 
-    # Tanda tangan mengikuti isi laporan; halaman baru hanya dibuat
-    # otomatis jika ruang pada halaman saat ini tidak mencukupi.
+    # Area tanda tangan dibuat lebih lega, terutama jarak jabatan Kepala Badan ke nama pejabat.
     style_ttd = ParagraphStyle(
         "TandaTanganPDF",
         fontName=font_normal,
-        fontSize=11,
-        leading=16,
+        fontSize=10.5,
+        leading=17,
         alignment=TA_CENTER,
+        spaceBefore=0,
+        spaceAfter=0,
     )
-    # Tanggal ditempatkan tersendiri di kanan atas, dengan jarak
-    # sebelum baris persetujuan agar "Mengetahui" dan "Menyetujui" sejajar.
+    # Tanggal digeser lebih jauh ke kiri agar memiliki margin visual yang nyaman.
     style_tanggal_ttd = ParagraphStyle(
         "TanggalTandaTanganPDF",
         parent=style_ttd,
@@ -1337,7 +1336,7 @@ def buat_laporan_pdf(laporan_excel, tahun, ukuran_kertas="A3", orientasi="Landsc
     tabel_tanggal_ttd.setStyle(TableStyle([
         ("ALIGN", (0, 0), (-1, -1), "RIGHT"),
         ("LEFTPADDING", (0, 0), (-1, -1), 0),
-        ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 25 * mm),
         ("TOPPADDING", (0, 0), (-1, -1), 0),
         ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
     ]))
@@ -1356,18 +1355,24 @@ def buat_laporan_pdf(laporan_excel, tahun, ukuran_kertas="A3", orientasi="Landsc
         "<b>Menyetujui,</b><br/>"
         "<b>KEPALA BADAN PERENCANAAN PEMBANGUNAN<br/>"
         "PENELITIAN DAN PENGEMBANGAN DAERAH<br/>"
-        "KOTA BUKITTINGGI</b><br/><br/><br/>"
+        "KOTA BUKITTINGGI</b><br/><br/><br/><br/><br/><br/><br/>"
         "<b>ADE MULYANI, S.E., M.Si.</b><br/>"
         "<u>____________________________</u><br/>"
         "NIP. 19740331998032004",
         style_ttd,
     )
+    # Beri ruang kosong di tengah dan porsi lebih lebar untuk blok Kepala Badan.
     tabel_ttd = Table(
-        [[ttd_kabid, ttd_kepala_badan]],
-        colWidths=[doc.width * 0.5, doc.width * 0.5],
+        [[ttd_kabid, "", ttd_kepala_badan]],
+        colWidths=[doc.width * 0.42, doc.width * 0.08, doc.width * 0.50],
+        hAlign="LEFT",
     )
     tabel_ttd.setStyle(TableStyle([
         ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 2 * mm),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 2 * mm),
+        ("TOPPADDING", (0, 0), (-1, -1), 0),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
     ]))
     story.append(tabel_ttd)
 
