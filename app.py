@@ -1144,10 +1144,13 @@ def buat_laporan_pdf(laporan_excel, tahun, ukuran_kertas="A3", orientasi="Landsc
         "KeteranganTabelPDF",
         fontName=font_normal,
         fontSize=8.5 if ukuran_kertas == "A3" else 7.5,
-        leading=11 if ukuran_kertas == "A3" else 9.5,
+        leading=12 if ukuran_kertas == "A3" else 10.5,
         alignment=TA_LEFT,
+        leftIndent=2 * mm,
+        rightIndent=12 * mm,
         spaceBefore=2 * mm,
         spaceAfter=4 * mm,
+        splitLongWords=1,
     )
     style_subketerangan = ParagraphStyle(
         "SubKeteranganTabelPDF",
@@ -1253,8 +1256,33 @@ def buat_laporan_pdf(laporan_excel, tahun, ukuran_kertas="A3", orientasi="Landsc
     sheet_berisi = 0
 
     for nama_sheet in excel.sheet_names:
+        nama_sheet_normalisasi = " ".join(
+            str(nama_sheet).strip().lower().replace("_", " ").split()
+        )
+        # Bagian berikut memang tidak ditampilkan dalam PDF: uji hipotesis,
+        # statistik deskriptif, dan parameter analisis.
+        sheet_tidak_ditampilkan = (
+            "uji hipotesis" in nama_sheet_normalisasi
+            or "pengujian hipotesis" in nama_sheet_normalisasi
+            or "statistik" in nama_sheet_normalisasi
+            or "parameter" in nama_sheet_normalisasi
+        )
+        if sheet_tidak_ditampilkan:
+            continue
+
         df = pd.read_excel(excel, sheet_name=nama_sheet, dtype=object).fillna("")
         if df.empty:
+            continue
+
+        # Kolom yang hanya berisi persentase tidak dimasukkan ke laporan PDF.
+        kolom_persen = [
+            kolom for kolom in df.columns
+            if "%" in str(kolom).lower() or "persentase" in str(kolom).lower()
+            or "persen" in str(kolom).lower()
+        ]
+        if kolom_persen:
+            df = df.drop(columns=kolom_persen)
+        if df.empty or len(df.columns) == 0:
             continue
 
         # Hilangkan subjudul "LAPORAN PRIORITAS" yang tidak diperlukan.
