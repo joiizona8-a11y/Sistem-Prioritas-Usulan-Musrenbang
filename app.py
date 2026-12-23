@@ -1143,21 +1143,25 @@ def buat_laporan_pdf(laporan_excel, tahun, ukuran_kertas="A3", orientasi="Landsc
     style_keterangan = ParagraphStyle(
         "KeteranganTabelPDF",
         fontName=font_normal,
-        fontSize=8.5 if ukuran_kertas == "A3" else 7.5,
-        leading=12 if ukuran_kertas == "A3" else 10.5,
+        fontSize=8.2 if ukuran_kertas == "A3" else 7.3,
+        leading=11.5 if ukuran_kertas == "A3" else 10,
         alignment=TA_LEFT,
-        leftIndent=2 * mm,
-        rightIndent=12 * mm,
+        leftIndent=3 * mm,
+        rightIndent=28 * mm,
         spaceBefore=2 * mm,
         spaceAfter=4 * mm,
         splitLongWords=1,
+        allowWidows=0,
+        allowOrphans=0,
     )
     style_subketerangan = ParagraphStyle(
         "SubKeteranganTabelPDF",
         parent=style_keterangan,
-        leftIndent=4 * mm,
-        spaceBefore=0.8 * mm,
-        spaceAfter=0.8 * mm,
+        leftIndent=5 * mm,
+        rightIndent=28 * mm,
+        leading=12 if ukuran_kertas == "A3" else 10.5,
+        spaceBefore=1 * mm,
+        spaceAfter=1.2 * mm,
     )
 
     story = []
@@ -1259,15 +1263,16 @@ def buat_laporan_pdf(laporan_excel, tahun, ukuran_kertas="A3", orientasi="Landsc
         nama_sheet_normalisasi = " ".join(
             str(nama_sheet).strip().lower().replace("_", " ").split()
         )
-        # Bagian berikut memang tidak ditampilkan dalam PDF: uji hipotesis,
-        # statistik deskriptif, dan parameter analisis.
-        sheet_tidak_ditampilkan = (
-            "uji hipotesis" in nama_sheet_normalisasi
-            or "pengujian hipotesis" in nama_sheet_normalisasi
-            or "statistik" in nama_sheet_normalisasi
-            or "parameter" in nama_sheet_normalisasi
+        # Hilangkan seluruh tabel evaluasi, uji hipotesis, statistik, dan parameter
+        # dari PDF. Laporan hanya menampilkan tabel utama dan ringkasan klaster.
+        kata_sheet_dihilangkan = (
+            "evaluasi",
+            "uji hipotesis",
+            "pengujian hipotesis",
+            "statistik",
+            "parameter",
         )
-        if sheet_tidak_ditampilkan:
+        if any(kata in nama_sheet_normalisasi for kata in kata_sheet_dihilangkan):
             continue
 
         df = pd.read_excel(excel, sheet_name=nama_sheet, dtype=object).fillna("")
@@ -1404,9 +1409,9 @@ def buat_laporan_pdf(laporan_excel, tahun, ukuran_kertas="A3", orientasi="Landsc
             c is not None for c in [col_cluster, col_frek, col_anggaran, col_skor, col_label]
         ):
             story.append(Paragraph(
-                "<b>Keterangan:</b> K-Means membentuk kelompok berdasarkan kemiripan atribut "
-                "data. Nomor klaster hanya merupakan identitas kelompok, bukan urutan prioritas. "
-                "Label prioritas ditentukan setelah proses clustering melalui perhitungan skor.",
+                "<b>Keterangan:</b> K-Means mengelompokkan usulan berdasarkan kemiripan atribut data. "
+                "Nomor klaster merupakan identitas kelompok, bukan urutan prioritas. "
+                "Label prioritas ditentukan setelah pengelompokan melalui perhitungan skor.",
                 style_keterangan,
             ))
             frekuensi = pd.to_numeric(df[col_frek], errors="coerce")
@@ -1430,12 +1435,13 @@ def buat_laporan_pdf(laporan_excel, tahun, ukuran_kertas="A3", orientasi="Landsc
                         jumlah = f" dengan {int(float(baris[col_jumlah]))} usulan"
                     rank_text = f" Peringkat {int(float(baris[col_rank]))}." if col_rank and pd.notna(baris[col_rank]) else ""
                     uraian = (
-                        f"<b>Klaster {escape(klaster)} ({escape(label)})</b>{jumlah}: "
-                        f"rata-rata frekuensi {f_raw:,.4f} menghasilkan F={f_norm:.4f}, "
-                        f"sedangkan rata-rata anggaran Rp{a_raw:,.2f} menghasilkan A={a_norm:.4f} "
-                        f"setelah normalisasi terbalik. Skor dihitung dengan "
-                        f"P=(0,6 × {f_norm:.4f}) + (0,4 × {a_norm:.4f}) = <b>{p_raw:.4f}</b>."
-                        f"{rank_text} Label diberikan berdasarkan urutan skor dari tertinggi ke terendah."
+                        f"<b>Klaster {escape(klaster)} ({escape(label)})</b>{jumlah}. "
+                        f"Rata-rata frekuensi sebesar {f_raw:,.4f} menghasilkan nilai F={f_norm:.4f}. "
+                        f"Rata-rata anggaran sebesar Rp{a_raw:,.2f} menghasilkan nilai A={a_norm:.4f} "
+                        f"melalui normalisasi terbalik. "
+                        f"Perhitungan skor: P = (0,6 × {f_norm:.4f}) + (0,4 × {a_norm:.4f}) "
+                        f"= <b>{p_raw:.4f}</b>.{rank_text} "
+                        f"Label ditetapkan berdasarkan urutan skor dari tertinggi ke terendah."
                     )
                     story.append(Paragraph(uraian, style_subketerangan))
                 except (TypeError, ValueError, OverflowError):
@@ -1453,13 +1459,6 @@ def buat_laporan_pdf(laporan_excel, tahun, ukuran_kertas="A3", orientasi="Landsc
                 style_keterangan,
             ))
 
-        elif "evaluasi" in nama_sheet_normal:
-            story.append(Paragraph(
-                "<b>Keterangan:</b> Tabel ini memperlihatkan hasil evaluasi pengelompokan "
-                "untuk membantu menilai kualitas dan pemilihan jumlah klaster. Nilai evaluasi "
-                "dibaca bersama karakteristik data dan hasil analisis, bukan sebagai label prioritas.",
-                style_keterangan,
-            ))
 
         sheet_berisi += 1
 
