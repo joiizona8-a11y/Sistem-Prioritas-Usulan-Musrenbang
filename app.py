@@ -1290,14 +1290,12 @@ def buat_laporan_pdf(laporan_excel, tahun, ukuran_kertas="A3", orientasi="Landsc
         if df.empty or len(df.columns) == 0:
             continue
 
-        # Judul Ringkasan Klaster dipindahkan ke bawah tabel sesuai permintaan.
+        # Judul setiap sheet, termasuk "Ringkasan Klaster", ditampilkan
+        # sebelum tabel agar menjadi pengantar tabel yang bersangkutan.
         # Subjudul "LAPORAN PRIORITAS" tetap tidak ditampilkan.
-        if (
-            str(nama_sheet).strip().lower() not in {
-                "laporan prioritas", "laporan_prioritas"
-            }
-            and "ringkasan klaster" not in nama_sheet_normalisasi
-        ):
+        if str(nama_sheet).strip().lower() not in {
+            "laporan prioritas", "laporan_prioritas"
+        }:
             story.append(Paragraph(escape(str(nama_sheet)), style_sheet))
 
         jumlah_kolom = len(df.columns)
@@ -1388,11 +1386,6 @@ def buat_laporan_pdf(laporan_excel, tahun, ukuran_kertas="A3", orientasi="Landsc
             ]),
         ]))
         story.append(tabel)
-
-        # Judul Ringkasan Klaster ditampilkan setelah tabel, bukan sebelumnya.
-        if "ringkasan klaster" in nama_sheet_normalisasi:
-            story.append(Spacer(1, 2 * mm))
-            story.append(Paragraph(escape(str(nama_sheet)), style_sheet))
 
         # KETERANGAN DITEMPATKAN LANGSUNG DI BAWAH TABEL TERKAIT.
         # Penjelasan skor dihitung dari isi tabel aktual, bukan angka tetap.
