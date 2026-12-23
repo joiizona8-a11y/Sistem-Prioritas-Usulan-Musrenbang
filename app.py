@@ -1140,6 +1140,22 @@ def buat_laporan_pdf(laporan_excel, tahun, ukuran_kertas="A3", orientasi="Landsc
         alignment=TA_LEFT,
         spaceAfter=3 * mm,
     )
+    style_keterangan = ParagraphStyle(
+        "KeteranganTabelPDF",
+        fontName=font_normal,
+        fontSize=8.5 if ukuran_kertas == "A3" else 7.5,
+        leading=11 if ukuran_kertas == "A3" else 9.5,
+        alignment=TA_LEFT,
+        spaceBefore=2 * mm,
+        spaceAfter=4 * mm,
+    )
+    style_subketerangan = ParagraphStyle(
+        "SubKeteranganTabelPDF",
+        parent=style_keterangan,
+        leftIndent=4 * mm,
+        spaceBefore=0.8 * mm,
+        spaceAfter=0.8 * mm,
+    )
 
     story = []
 
@@ -1335,6 +1351,88 @@ def buat_laporan_pdf(laporan_excel, tahun, ukuran_kertas="A3", orientasi="Landsc
             ]),
         ]))
         story.append(tabel)
+
+        # KETERANGAN DITEMPATKAN LANGSUNG DI BAWAH TABEL TERKAIT.
+        # Penjelasan skor dihitung dari isi tabel aktual, bukan angka tetap.
+        nama_sheet_normal = " ".join(str(nama_sheet).strip().lower().replace("_", " ").split())
+        kolom_normal = {str(c).strip().lower(): c for c in df.columns}
+
+        def cari_kolom(*kata):
+            for nama_asli in df.columns:
+                nama = str(nama_asli).strip().lower()
+                if all(k in nama for k in kata):
+                    return nama_asli
+            return None
+
+        col_cluster = cari_kolom("klaster")
+        col_jumlah = cari_kolom("jumlah", "usulan")
+        col_frek = cari_kolom("rata-rata", "frekuensi")
+        col_anggaran = cari_kolom("rata-rata", "anggaran")
+        col_skor = cari_kolom("skor", "prioritas")
+        col_label = cari_kolom("label", "prioritas")
+        col_rank = cari_kolom("peringkat")
+
+        if "ringkasan klaster" in nama_sheet_normal and all(
+            c is not None for c in [col_cluster, col_frek, col_anggaran, col_skor, col_label]
+        ):
+            story.append(Paragraph(
+                "<b>Keterangan:</b> K-Means membentuk kelompok berdasarkan kemiripan atribut "
+                "data. Nomor klaster hanya merupakan identitas kelompok, bukan urutan prioritas. "
+                "Label prioritas ditentukan setelah proses clustering melalui perhitungan skor.",
+                style_keterangan,
+            ))
+            frekuensi = pd.to_numeric(df[col_frek], errors="coerce")
+            anggaran = pd.to_numeric(df[col_anggaran], errors="coerce")
+            skor = pd.to_numeric(df[col_skor], errors="coerce")
+            f_min, f_max = frekuensi.min(), frekuensi.max()
+            a_min, a_max = anggaran.min(), anggaran.max()
+
+            for idx, baris in df.iterrows():
+                try:
+                    klaster = str(baris[col_cluster])
+                    f_raw = float(pd.to_numeric(baris[col_frek], errors="coerce"))
+                    a_raw = float(pd.to_numeric(baris[col_anggaran], errors="coerce"))
+                    p_raw = float(pd.to_numeric(baris[col_skor], errors="coerce"))
+                    label = str(baris[col_label])
+                    f_norm = 0.0 if pd.isna(f_min) or pd.isna(f_max) or f_max == f_min else (f_raw - f_min) / (f_max - f_min)
+                    # Anggaran dibalik: anggaran rata-rata lebih rendah memperoleh nilai A lebih tinggi.
+                    a_norm = 0.0 if pd.isna(a_min) or pd.isna(a_max) or a_max == a_min else 1 - ((a_raw - a_min) / (a_max - a_min))
+                    jumlah = ""
+                    if col_jumlah:
+                        jumlah = f" dengan {int(float(baris[col_jumlah]))} usulan"
+                    rank_text = f" Peringkat {int(float(baris[col_rank]))}." if col_rank and pd.notna(baris[col_rank]) else ""
+                    uraian = (
+                        f"<b>Klaster {escape(klaster)} ({escape(label)})</b>{jumlah}: "
+                        f"rata-rata frekuensi {f_raw:,.4f} menghasilkan F={f_norm:.4f}, "
+                        f"sedangkan rata-rata anggaran Rp{a_raw:,.2f} menghasilkan A={a_norm:.4f} "
+                        f"setelah normalisasi terbalik. Skor dihitung dengan "
+                        f"P=(0,6 × {f_norm:.4f}) + (0,4 × {a_norm:.4f}) = <b>{p_raw:.4f}</b>."
+                        f"{rank_text} Label diberikan berdasarkan urutan skor dari tertinggi ke terendah."
+                    )
+                    story.append(Paragraph(uraian, style_subketerangan))
+                except (TypeError, ValueError, OverflowError):
+                    continue
+            story.append(Spacer(1, 2 * mm))
+
+        elif "laporan prioritas" in nama_sheet_normal:
+            story.append(Paragraph(
+                "<b>Keterangan:</b> Setiap baris menunjukkan usulan yang telah memperoleh "
+                "identitas klaster dan label prioritas. Pengelompokan K-Means menggunakan "
+                "kemiripan atribut data, sedangkan penetapan label Tinggi, Sedang, dan Rendah "
+                "dilakukan berdasarkan skor prioritas hasil perhitungan frekuensi (bobot 60%) "
+                "dan kontribusi anggaran (bobot 40%). Dengan demikian, nomor klaster tidak "
+                "secara otomatis menunjukkan tingkat prioritas.",
+                style_keterangan,
+            ))
+
+        elif "evaluasi" in nama_sheet_normal:
+            story.append(Paragraph(
+                "<b>Keterangan:</b> Tabel ini memperlihatkan hasil evaluasi pengelompokan "
+                "untuk membantu menilai kualitas dan pemilihan jumlah klaster. Nilai evaluasi "
+                "dibaca bersama karakteristik data dan hasil analisis, bukan sebagai label prioritas.",
+                style_keterangan,
+            ))
+
         sheet_berisi += 1
 
     # ------------------------- TANDA TANGAN -------------------------
@@ -3416,8 +3514,11 @@ elif menu == "Laporan":
                 parameter,
                 bundle["characteristics"]
             )
+            # Simpan workbook lengkap khusus PDF agar tabel ringkasan klaster,
+            # evaluasi, dan karakteristik tetap ikut tercetak beserta keterangannya.
+            laporan_pdf_source = laporan
 
-            # Hilangkan sheet ringkasan/analisis tambahan dari file laporan.
+            # Hilangkan sheet ringkasan/analisis tambahan dari file Excel unduhan.
             # Sheet utama berisi daftar prioritas usulan tetap dipertahankan.
             from openpyxl import load_workbook
 
@@ -3476,7 +3577,7 @@ elif menu == "Laporan":
             )
 
             laporan_pdf = buat_laporan_pdf(
-                laporan_excel=laporan,
+                laporan_excel=laporan_pdf_source,
                 tahun=bundle["year"],
                 ukuran_kertas=ukuran_kertas,
                 orientasi=orientasi_pdf
