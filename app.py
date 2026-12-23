@@ -1290,10 +1290,14 @@ def buat_laporan_pdf(laporan_excel, tahun, ukuran_kertas="A3", orientasi="Landsc
         if df.empty or len(df.columns) == 0:
             continue
 
-        # Hilangkan subjudul "LAPORAN PRIORITAS" yang tidak diperlukan.
-        if str(nama_sheet).strip().lower() not in {
-            "laporan prioritas", "laporan_prioritas"
-        }:
+        # Judul Ringkasan Klaster dipindahkan ke bawah tabel sesuai permintaan.
+        # Subjudul "LAPORAN PRIORITAS" tetap tidak ditampilkan.
+        if (
+            str(nama_sheet).strip().lower() not in {
+                "laporan prioritas", "laporan_prioritas"
+            }
+            and "ringkasan klaster" not in nama_sheet_normalisasi
+        ):
             story.append(Paragraph(escape(str(nama_sheet)), style_sheet))
 
         jumlah_kolom = len(df.columns)
@@ -1385,6 +1389,11 @@ def buat_laporan_pdf(laporan_excel, tahun, ukuran_kertas="A3", orientasi="Landsc
         ]))
         story.append(tabel)
 
+        # Judul Ringkasan Klaster ditampilkan setelah tabel, bukan sebelumnya.
+        if "ringkasan klaster" in nama_sheet_normalisasi:
+            story.append(Spacer(1, 2 * mm))
+            story.append(Paragraph(escape(str(nama_sheet)), style_sheet))
+
         # KETERANGAN DITEMPATKAN LANGSUNG DI BAWAH TABEL TERKAIT.
         # Penjelasan skor dihitung dari isi tabel aktual, bukan angka tetap.
         nama_sheet_normal = " ".join(str(nama_sheet).strip().lower().replace("_", " ").split())
@@ -1408,11 +1417,25 @@ def buat_laporan_pdf(laporan_excel, tahun, ukuran_kertas="A3", orientasi="Landsc
         if "ringkasan klaster" in nama_sheet_normal and all(
             c is not None for c in [col_cluster, col_frek, col_anggaran, col_skor, col_label]
         ):
+            # Keterangan dibatasi sekitar setengah lebar halaman agar barisnya
+            # pendek dan teks berlanjut ke bawah, tidak melebar sampai tepi kanan.
+            style_keterangan_ringkas = ParagraphStyle(
+                "KeteranganRingkasanSetengahHalaman",
+                parent=style_keterangan,
+                rightIndent=max(0, doc.width * 0.48),
+                leftIndent=3 * mm,
+            )
+            style_subketerangan_ringkas = ParagraphStyle(
+                "SubKeteranganRingkasanSetengahHalaman",
+                parent=style_subketerangan,
+                rightIndent=max(0, doc.width * 0.48),
+                leftIndent=5 * mm,
+            )
             story.append(Paragraph(
                 "<b>Keterangan:</b> K-Means mengelompokkan usulan berdasarkan kemiripan atribut data. "
                 "Nomor klaster merupakan identitas kelompok, bukan urutan prioritas. "
                 "Label prioritas ditentukan setelah pengelompokan melalui perhitungan skor.",
-                style_keterangan,
+                style_keterangan_ringkas,
             ))
             frekuensi = pd.to_numeric(df[col_frek], errors="coerce")
             anggaran = pd.to_numeric(df[col_anggaran], errors="coerce")
@@ -1443,7 +1466,7 @@ def buat_laporan_pdf(laporan_excel, tahun, ukuran_kertas="A3", orientasi="Landsc
                         f"= <b>{p_raw:.4f}</b>.{rank_text} "
                         f"Label ditetapkan berdasarkan urutan skor dari tertinggi ke terendah."
                     )
-                    story.append(Paragraph(uraian, style_subketerangan))
+                    story.append(Paragraph(uraian, style_subketerangan_ringkas))
                 except (TypeError, ValueError, OverflowError):
                     continue
             story.append(Spacer(1, 2 * mm))
